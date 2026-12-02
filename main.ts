@@ -1,14 +1,16 @@
-// Entry for the make.fun bounty "Pitch the 1 kg High-Protein Pizza" (round 3).
+// Entry for the make.fun bounty "Pitch the 1 kg High-Protein Pizza" (round 4).
 // A single deterministic Node program: it writes the chosen pitch text to
 // /output/entry.txt, then reads it back and proves the file on disk is
 // byte-identical to the text and carries mode 0644.
-// Round 3 drops the recipe dump: only the protein numbers stay, and the
-// pitch ends on a sceptic's own quoted words, not a slogan.
+// Round 4 keeps only two numbers up front (one kilo, 150 g protein) and
+// runs three beats: the pizza, the flatmate's quoted insult in the group
+// chat, then his quoted retraction in the same chat after four slices.
+// The ingredients live in one line inside the setup, never on their own.
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const ENTRY =
-  "One kilo of pizza. 150 grams of protein in the whole thing — 37 grams in a single quarter. My flatmate laughed at the idea of a protein pizza. He called it cardboard with delusions. Then he ate three slices straight off the tray and asked, \"Okay, what's the catch?\"";
+  "One kilo of pizza. 150 grams of protein. My flatmate watched me knead 250 g fat-free Greek yogurt into the flour and top it with chicken, mozzarella, tomato and spinach, then wrote in our group chat: \"Yogurt pizza. You've finally lost it.\" Four slices later, in the same chat: \"Okay. I take it back. Make another one.\"";
 
 const OUTPUT_DIR = "/output";
 const OUTPUT_PATH = "/output/entry.txt";
@@ -29,10 +31,10 @@ if (written !== ENTRY) {
 
 // The pitch must stay short: at most 322 characters, and the file on disk
 // must hold exactly the entry's UTF-8 bytes, no trailing newline added.
-// The only figures the pitch promises are the three protein numbers:
-// the whole kilo, the whole-pizza protein, and the per-quarter protein.
-// Missing one fails loudly.
-const REQUIRED_FIGURES = ["One kilo", "150 grams", "37 grams"];
+// The only figures the pitch promises up front are the two opening ones:
+// the whole kilo and the whole-pizza protein. The 250 g yogurt belongs to
+// the setup line, never to the opening. Missing one fails loudly.
+const REQUIRED_FIGURES = ["One kilo", "150 grams", "250 g"];
 for (const figure of REQUIRED_FIGURES) {
   if (!ENTRY.includes(figure)) {
     throw new Error(`entry is missing required figure: ${figure}`);
@@ -43,17 +45,25 @@ if (ENTRY.length > MAX_CHARS) {
   throw new Error(`entry is ${ENTRY.length} chars, must stay at most ${MAX_CHARS}`);
 }
 
-// Round 3 shape, enforced: the pitch must end on the sceptic's quoted
-// words, never on a slogan, and no recipe or method wording may survive
-// in it — the numbers and the quote carry the whole pitch.
-if (!ENTRY.endsWith('?"')) {
-  throw new Error("entry must end on a quoted reaction, not a slogan");
+// Round 4 shape, enforced: no per-serving arithmetic and no filler, the
+// insult and the retraction must both be quoted, the retraction must come
+// from the same group chat, and the pitch must end on that quoted
+// retraction, never on a slogan.
+if (!ENTRY.endsWith('."')) {
+  throw new Error("entry must end on a quoted retraction, not a slogan");
 }
-const BANNED_METHOD_WORDS = ["kneaded", "220°C", "Fifteen minutes", "passata", "mozzarella", "go on top"];
-for (const word of BANNED_METHOD_WORDS) {
-  if (ENTRY.includes(word)) {
-    throw new Error(`entry still carries recipe wording: ${word}`);
+const BANNED_FILLER = ["37 grams", "in the whole thing", "220°C", "Fifteen minutes", "Bake 15 minutes"];
+for (const filler of BANNED_FILLER) {
+  if (ENTRY.includes(filler)) {
+    throw new Error(`entry still carries cut wording: ${filler}`);
   }
+}
+const quoteMarks = ENTRY.split('"').length - 1;
+if (quoteMarks !== 4) {
+  throw new Error(`entry must carry exactly two quoted lines, found ${quoteMarks} quote marks`);
+}
+if (!ENTRY.includes("in our group chat") || !ENTRY.includes("in the same chat")) {
+  throw new Error("insult and retraction must both happen in the group chat");
 }
 const expectedBytes = Buffer.byteLength(ENTRY, "utf8");
 const actualBytes = statSync(OUTPUT_PATH).size;
