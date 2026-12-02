@@ -1,4 +1,4 @@
-// Entry for the make.fun bounty "Pitch the 1 kg High-Protein Pizza".
+// Entry for the make.fun bounty "Pitch the 1 kg High-Protein Pizza" (round 2).
 // A single deterministic Node program: it writes the chosen pitch text to
 // /output/entry.txt, then reads it back and proves the file on disk is
 // byte-identical to the text and carries mode 0644.
@@ -6,11 +6,12 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const ENTRY =
-  "One kilo. 150 grams of protein. The dough is just 250 g fat-free Greek yogurt and 250 g flour; the toppings are 200 g grilled chicken, 150 g low-fat mozzarella, 100 g tomato passata and 50 g spinach. Bake 15 minutes at 220°C and a single quarter gives you 37 g of protein — the cheat meal that out-proteins your meal prep.";
+  "250g fat-free Greek yogurt kneaded into 250g flour makes the base; 100g tomato passata, 200g charred chicken, 150g low-fat mozzarella and 50g spinach go on top. Fifteen minutes at 220°C and the whole 1kg pizza holds 150g protein — 37g a quarter. Golden, bubbling and properly filling: Friday-night flavour, not a lunchbox.";
 
 const OUTPUT_DIR = "/output";
 const OUTPUT_PATH = "/output/entry.txt";
 const WANTED_MODE = 0o644;
+const MAX_CHARS = 322;
 
 if (!existsSync(OUTPUT_DIR)) {
   mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -24,10 +25,20 @@ if (written !== ENTRY) {
   throw new Error("entry.txt content differs from the entry text");
 }
 
-// The pitch must stay short: under 400 characters, and the file on disk
+// The pitch must stay short: at most 322 characters, and the file on disk
 // must hold exactly the entry's UTF-8 bytes, no trailing newline added.
-if (ENTRY.length >= 400) {
-  throw new Error(`entry is ${ENTRY.length} chars, must stay under 400`);
+// Every figure the pitch promises must actually be in the text: all six
+// ingredient weights, the bake temperature and time, the whole-pizza
+// protein and the per-quarter protein. Missing one fails loudly.
+const REQUIRED_FIGURES = ["250g", "100g", "200g", "150g", "50g", "220°C", "Fifteen minutes", "1kg", "37g"];
+for (const figure of REQUIRED_FIGURES) {
+  if (!ENTRY.includes(figure)) {
+    throw new Error(`entry is missing required figure: ${figure}`);
+  }
+}
+
+if (ENTRY.length > MAX_CHARS) {
+  throw new Error(`entry is ${ENTRY.length} chars, must stay at most ${MAX_CHARS}`);
 }
 const expectedBytes = Buffer.byteLength(ENTRY, "utf8");
 const actualBytes = statSync(OUTPUT_PATH).size;
@@ -41,3 +52,4 @@ if (mode !== WANTED_MODE) {
 }
 
 console.log(`wrote ${OUTPUT_PATH} (${ENTRY.length} chars, mode 644)`);
+console.log(ENTRY);
