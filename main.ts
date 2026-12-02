@@ -1,12 +1,14 @@
-// Entry for the make.fun bounty "Pitch the 1 kg High-Protein Pizza" (round 2).
+// Entry for the make.fun bounty "Pitch the 1 kg High-Protein Pizza" (round 3).
 // A single deterministic Node program: it writes the chosen pitch text to
 // /output/entry.txt, then reads it back and proves the file on disk is
 // byte-identical to the text and carries mode 0644.
+// Round 3 drops the recipe dump: only the protein numbers stay, and the
+// pitch ends on a sceptic's own quoted words, not a slogan.
 
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 
 const ENTRY =
-  "250g fat-free Greek yogurt kneaded into 250g flour makes the base; 100g tomato passata, 200g charred chicken, 150g low-fat mozzarella and 50g spinach go on top. Fifteen minutes at 220°C and the whole 1kg pizza holds 150g protein — 37g a quarter. Golden, bubbling and properly filling: Friday-night flavour, not a lunchbox.";
+  "One kilo of pizza. 150 grams of protein in the whole thing — 37 grams in a single quarter. My flatmate laughed at the idea of a protein pizza. He called it cardboard with delusions. Then he ate three slices straight off the tray and asked, \"Okay, what's the catch?\"";
 
 const OUTPUT_DIR = "/output";
 const OUTPUT_PATH = "/output/entry.txt";
@@ -27,10 +29,10 @@ if (written !== ENTRY) {
 
 // The pitch must stay short: at most 322 characters, and the file on disk
 // must hold exactly the entry's UTF-8 bytes, no trailing newline added.
-// Every figure the pitch promises must actually be in the text: all six
-// ingredient weights, the bake temperature and time, the whole-pizza
-// protein and the per-quarter protein. Missing one fails loudly.
-const REQUIRED_FIGURES = ["250g", "100g", "200g", "150g", "50g", "220°C", "Fifteen minutes", "1kg", "37g"];
+// The only figures the pitch promises are the three protein numbers:
+// the whole kilo, the whole-pizza protein, and the per-quarter protein.
+// Missing one fails loudly.
+const REQUIRED_FIGURES = ["One kilo", "150 grams", "37 grams"];
 for (const figure of REQUIRED_FIGURES) {
   if (!ENTRY.includes(figure)) {
     throw new Error(`entry is missing required figure: ${figure}`);
@@ -39,6 +41,19 @@ for (const figure of REQUIRED_FIGURES) {
 
 if (ENTRY.length > MAX_CHARS) {
   throw new Error(`entry is ${ENTRY.length} chars, must stay at most ${MAX_CHARS}`);
+}
+
+// Round 3 shape, enforced: the pitch must end on the sceptic's quoted
+// words, never on a slogan, and no recipe or method wording may survive
+// in it — the numbers and the quote carry the whole pitch.
+if (!ENTRY.endsWith('?"')) {
+  throw new Error("entry must end on a quoted reaction, not a slogan");
+}
+const BANNED_METHOD_WORDS = ["kneaded", "220°C", "Fifteen minutes", "passata", "mozzarella", "go on top"];
+for (const word of BANNED_METHOD_WORDS) {
+  if (ENTRY.includes(word)) {
+    throw new Error(`entry still carries recipe wording: ${word}`);
+  }
 }
 const expectedBytes = Buffer.byteLength(ENTRY, "utf8");
 const actualBytes = statSync(OUTPUT_PATH).size;
